@@ -1,85 +1,87 @@
 # v0.2.0
-# { "Depends": "py-genlayer:latest" }
-#
-# PredictionMarket — a self-settling binary market on GenLayer
-# ============================================================
-#
-# Purpose
-# -------
-# A prediction market is only as trustworthy as its oracle. This contract
-# is a complete, reusable binary (YES/NO) market that settles itself from
-# primary web sources — and would rather REFUND everyone than pay out on a
-# question reality never actually answered.
-#
-# What changed in v0.2.0 (Penumbra patterns, adapted — see README)
-# -----------------------------------------------------------------
-# v0.1.0 was a resolver only: it recorded YES/NO/INVALID and left payouts
-# to someone else. v0.2.0 is a full market:
-#   * bets with real stakes, YES/NO pools, append-only bet ledger;
-#   * confidence-scored settlement with a deterministic abstain gate;
-#   * pull-payment claims (`redeem()`), never pushing value from settle;
-#   * a dissensus signal: low confidence is recorded on-chain so other
-#     contracts can see how contested the settlement was.
-#
-# HOW CONSENSUS IS USED
-# ----------------------
-# `settle()`'s non-deterministic block fetches every resolution URL — each
-# inside its own try/except, so one dead source degrades the evidence
-# instead of aborting settlement — then asks the model to judge whether the
-# market question resolves YES or NO given what the sources actually say,
-# AND to report a confidence: how strongly the sources DETERMINE that
-# outcome (near 1.0 only when sources are clear and agree; low when they
-# conflict, are silent, or failed to load).
-#
-# Consensus uses the COMPARATIVE principle keyed on BOTH the outcome string
-# and `confidence_milli` (within tolerance): validators each independently
-# re-fetch the same URLs (passed via stored state, identical on every node)
-# and re-judge, so agreement requires both that the sources point the same
-# way AND that the validators agree on how clearly they do.
-#
-# Once consensus lands, a plain DETERMINISTIC gate decides settlement: an
-# outcome of YES or NO whose `confidence_milli` clears
-# `abstain_threshold_milli` settles that way; anything else — an UNCLEAR
-# outcome, or a genuine YES/NO whose confidence is below threshold —
-# collapses to REFUND. Measure the confidence, then decide
-# deterministically. The gate result is re-checked against the consensus
-# result before any money moves, so a mismatch reverts instead of paying.
-#
-# DISSENSUS (from Penumbra's DissensusOracle)
-# -------------------------------------------
-# Disagreement is treated as a measurement, not a bug. The settlement
-# records `confidence_milli`; `dissensus_milli = 1000 - confidence_milli`
-# is exposed through `status()` and `is_contested()`. Downstream contracts
-# can refuse to act on a settlement that was close to the abstain line,
-# even when it technically settled.
-#
-# STATE & MONEY DESIGN
-# --------------------
-# Bets are an append-only `DynArray[Bet]`, each carrying its bettor, side,
-# and staked value; `yes_pool` / `no_pool` track the running totals so
-# reads are cheap. At settlement the payout is credited to a PULL-payment
-# ledger (`claimable`, drained by `redeem()`) — never pushing native value
-# from inside the settle path:
-#   * YES or NO wins: the WHOLE pool (yes_pool + no_pool) is split across
-#     the winning-side bettors in proportion to each one's stake. Integer
-#     floor division means the sum credited never exceeds the pool (any
-#     sub-unit dust stays locked rather than risking an over-payment — the
-#     ledger is the authority, and it can only under-credit, never
-#     over-credit).
-#   * REFUND: every bettor is credited exactly their own stake back.
-# DEGENERATE-MARKET GUARD: if the judged winning side has an empty pool
-# (e.g. everyone bet YES but reality resolved NO, so no one is on the
-# winning side), there is no winner to pay and the outcome is overridden
-# to REFUND — keeping the invariant "stored outcome == REFUND if and only
-# if everyone got their own stake back" exact.
-#
-# The non-deterministic block never touches `self` or storage; money and
-# control flow stay deterministic; outputs are canonicalized before
-# comparison. Floats are fine *inside* a nondet block, but state and
-# comparisons stay integer (milli-units) to avoid any drift.
+# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
 from genlayer import *
 import json
 from dataclasses import dataclass
+"""
+PredictionMarket — a self-settling binary market on GenLayer
+============================================================
+
+Purpose
+-------
+A prediction market is only as trustworthy as its oracle. This contract
+is a complete, reusable binary (YES/NO) market that settles itself from
+primary web sources — and would rather REFUND everyone than pay out on a
+question reality never actually answered.
+
+What changed in v0.2.0 (Penumbra patterns, adapted — see README)
+-----------------------------------------------------------------
+v0.1.0 was a resolver only: it recorded YES/NO/INVALID and left payouts
+to someone else. v0.2.0 is a full market:
+  * bets with real stakes, YES/NO pools, append-only bet ledger;
+  * confidence-scored settlement with a deterministic abstain gate;
+  * pull-payment claims (`redeem()`), never pushing value from settle;
+  * a dissensus signal: low confidence is recorded on-chain so other
+    contracts can see how contested the settlement was.
+
+HOW CONSENSUS IS USED
+----------------------
+`settle()`'s non-deterministic block fetches every resolution URL — each
+inside its own try/except, so one dead source degrades the evidence
+instead of aborting settlement — then asks the model to judge whether the
+market question resolves YES or NO given what the sources actually say,
+AND to report a confidence: how strongly the sources DETERMINE that
+outcome (near 1.0 only when sources are clear and agree; low when they
+conflict, are silent, or failed to load).
+
+Consensus uses the COMPARATIVE principle keyed on BOTH the outcome string
+and `confidence_milli` (within tolerance): validators each independently
+re-fetch the same URLs (passed via stored state, identical on every node)
+and re-judge, so agreement requires both that the sources point the same
+way AND that the validators agree on how clearly they do.
+
+Once consensus lands, a plain DETERMINISTIC gate decides settlement: an
+outcome of YES or NO whose `confidence_milli` clears
+`abstain_threshold_milli` settles that way; anything else — an UNCLEAR
+outcome, or a genuine YES/NO whose confidence is below threshold —
+collapses to REFUND. Measure the confidence, then decide
+deterministically. The gate result is re-checked against the consensus
+result before any money moves, so a mismatch reverts instead of paying.
+
+DISSENSUS (from Penumbra's DissensusOracle)
+-------------------------------------------
+Disagreement is treated as a measurement, not a bug. The settlement
+records `confidence_milli`; `dissensus_milli = 1000 - confidence_milli`
+is exposed through `status()` and `is_contested()`. Downstream contracts
+can refuse to act on a settlement that was close to the abstain line,
+even when it technically settled.
+
+STATE & MONEY DESIGN
+--------------------
+Bets are an append-only `DynArray[Bet]`, each carrying its bettor, side,
+and staked value; `yes_pool` / `no_pool` track the running totals so
+reads are cheap. At settlement the payout is credited to a PULL-payment
+ledger (`claimable`, drained by `redeem()`) — never pushing native value
+from inside the settle path:
+  * YES or NO wins: the WHOLE pool (yes_pool + no_pool) is split across
+    the winning-side bettors in proportion to each one's stake. Integer
+    floor division means the sum credited never exceeds the pool (any
+    sub-unit dust stays locked rather than risking an over-payment — the
+    ledger is the authority, and it can only under-credit, never
+    over-credit).
+  * REFUND: every bettor is credited exactly their own stake back.
+DEGENERATE-MARKET GUARD: if the judged winning side has an empty pool
+(e.g. everyone bet YES but reality resolved NO, so no one is on the
+winning side), there is no winner to pay and the outcome is overridden
+to REFUND — keeping the invariant "stored outcome == REFUND if and only
+if everyone got their own stake back" exact.
+
+The non-deterministic block never touches `self` or storage; money and
+control flow stay deterministic; outputs are canonicalized before
+comparison. Floats are fine *inside* a nondet block, but state and
+comparisons stay integer (milli-units) to avoid any drift.
+"""
+
 
 # -- helpers -----------------------------------------------------------------
 try:
