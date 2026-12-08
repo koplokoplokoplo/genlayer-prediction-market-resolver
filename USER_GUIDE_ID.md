@@ -4,6 +4,22 @@
 > **GEN testnet (uang mainan)** di jaringan **Studionet** — bukan uang
 > beneran, jadi aman buat coba-coba.
 
+## ⚠️ Keamanan dompet — baca dulu
+
+**Gunakan dompet testnet / burner saja. JANGAN PERNAH pakai dompet
+utama (main wallet) untuk percobaan.**
+
+- Buat **dompet baru** (misal akun MetaMask baru) yang khusus dipakai
+  untuk testnet, atau pakai dompet burner khusus.
+- **Jangan pernah connect dompet yang menyimpan aset aslimu** ke Studio,
+  faucet testnet, atau kontrak percobaan apa pun.
+- **Jangan pernah memasukkan seed phrase atau private key dompet utama**
+  ke setup testnet, dan jangan pernah menempel seed phrase / private key
+  di mana pun.
+- GEN testnet gratis dari faucet dan tidak ada nilainya — kalau ada situs
+  yang memintamu membayar uang beneran atau connect dompet mainnet untuk
+  ini, berhenti: itu bukan bagian dari panduan ini.
+
 ![Cara kerja pasar prediksi dalam 5 langkah](docs/cara-kerja.webp)
 
 ## Sekilas: ini apa sih?

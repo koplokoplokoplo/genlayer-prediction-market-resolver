@@ -4,7 +4,9 @@ A reusable **GenLayer Intelligent Contract**: a self-settling binary (YES/NO) pr
 
 Built for GenLayer contribution type 52 — *Intelligent Contracts*: standalone contracts that are useful, reusable, or educational for other builders.
 
-> **Orang awam?** Baca [Panduan Pemula (Bahasa Indonesia)](USER_GUIDE_ID.md) — cara pakai langkah demi langkah, tanpa perlu bisa coding.
+> **Orang awam?** Baca panduan pemula langkah demi langkah, tanpa perlu bisa coding: [Bahasa Indonesia](USER_GUIDE_ID.md) · [English](USER_GUIDE_EN.md).
+>
+> ⚠️ **Gunakan dompet testnet / burner saja — jangan pernah pakai dompet utama (main wallet) untuk percobaan.**
 
 ## What it does
 
