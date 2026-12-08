@@ -4,6 +4,8 @@ A reusable **GenLayer Intelligent Contract**: a self-settling binary (YES/NO) pr
 
 Built for GenLayer contribution type 52 — *Intelligent Contracts*: standalone contracts that are useful, reusable, or educational for other builders.
 
+> **Orang awam?** Baca [Panduan Pemula (Bahasa Indonesia)](USER_GUIDE_ID.md) — cara pakai langkah demi langkah, tanpa perlu bisa coding.
+
 ## What it does
 
 Create a market with a question and the sources that will decide it. Bettors stake YES or NO. Once the resolution time arrives, anyone can call `settle()`:
